@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Derek 的 Reflow Unlearning 導讀</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* layout: one reading column (44rem) inside a 62rem page; figures and tables use the full width.
+     blue = retain / what we keep, orange = forget (T-shirt). Status colors are separate. */
+  --bg:#f3f5f8; --surface:#ffffff; --ink:#18212b; --muted:#566373; --line:#d9e0e8; --wash:#e9eff6;
+  --blue:#257de0; --blue-ink:#1757ac; --orange:#f47230; --mark:#8b96a3;
+  --good:#0aac23; --warn:#fbb315; --bad:#dc3c3d;
+  --font-display:"Noto Serif TC","Songti TC","PMingLiU",serif;
+  --font-body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#0f1318; --surface:#171c23; --ink:#e8edf2; --muted:#9aa6b4; --line:#2b333d; --wash:#1e2631;
+    --blue:#338ced; --blue-ink:#84b9f3; --orange:#e76624; --mark:#6f7a87;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0f1318; --surface:#171c23; --ink:#e8edf2; --muted:#9aa6b4; --line:#2b333d; --wash:#1e2631;
+  --blue:#338ced; --blue-ink:#84b9f3; --orange:#e76624; --mark:#6f7a87;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16.5px;line-height:1.8;-webkit-text-size-adjust:100%}
+.wrap{max-width:66rem;margin:0 auto;padding:0 20px}
+.col{max-width:44rem}
+h1,h2{font-family:var(--font-display);font-weight:700;text-wrap:balance;line-height:1.3;margin:0}
+h1{font-size:2.1rem}
+h2{font-size:1.5rem;margin-bottom:.6rem}
+h3{font-size:1.08rem;margin:0;line-height:1.5}
+h4{font-size:.95rem;margin:1.2rem 0 .3rem}
+p{margin:.55rem 0}
+code,.mono{font-family:var(--font-mono);font-size:.88em}
+code{background:var(--wash);padding:.08em .35em;border-radius:4px;white-space:nowrap}
+a{color:var(--blue-ink)}
+small,.small{font-size:.86rem;color:var(--muted)}
+section{padding:2.6rem 0 0}
+ul,ol{padding-left:1.4rem;margin:.5rem 0}
+li{margin:.3rem 0}
+b,strong{font-weight:700}
+
+/* header */
+header.top{padding:2.6rem 0 0}
+.eyebrow{font-size:.84rem;color:var(--muted);letter-spacing:.02em;margin-bottom:.5rem}
+.lede{font-size:1.08rem;max-width:44rem;margin-top:.9rem}
+.howto{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;margin-top:1.1rem;padding:.7rem 1rem;background:var(--surface);border:1px solid var(--line);border-radius:10px;font-size:.9rem}
+.howto span.k{display:inline-flex;align-items:center;gap:.5em}
+button{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:.25rem .8rem;cursor:pointer}
+button:hover{border-color:var(--blue)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:3px}
+
+/* sticky nav */
+nav.sec{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);margin-top:1.6rem}
+nav.sec .wrap{display:flex;gap:4px;overflow-x:auto;padding-top:8px;padding-bottom:8px}
+nav.sec button{border:0;background:transparent;color:var(--muted);white-space:nowrap;font-size:.88rem;padding:.2rem .65rem}
+nav.sec button:hover{color:var(--ink);background:var(--wash)}
+
+/* hover terms */
+[data-tip]{text-decoration:underline dotted var(--blue);text-decoration-thickness:1.5px;text-underline-offset:.28em;cursor:help;border-radius:3px}
+[data-tip]:hover,[data-tip]:focus{background:var(--wash)}
+svg [data-tip]{cursor:pointer;text-decoration:none}
+#tip{position:fixed;z-index:20;max-width:min(380px,calc(100vw - 24px));background:var(--ink);color:var(--bg);padding:.7rem .9rem;border-radius:10px;font-size:.86rem;line-height:1.65;box-shadow:0 8px 28px rgba(0,0,0,.28);pointer-events:none}
+#tip[hidden]{display:none}
+#tip strong{display:block;font-size:.92rem;margin-bottom:.15rem}
+#tip code{background:color-mix(in srgb,var(--bg) 18%,transparent);color:inherit;white-space:normal}
+
+/* takeaway row */
+.take{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:14px;margin-top:1rem}
+.take>div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:1rem 1.1rem}
+.take h3{margin-bottom:.25rem}
+.take p{margin:0;font-size:.95rem}
+.take .yes{border-top:3px solid var(--blue)}
+.take .open{border-top:3px solid var(--mark)}
+
+/* definition list for background */
+.facts{display:grid;grid-template-columns:max-content 1fr;gap:.35rem 1.1rem;margin:.8rem 0}
+.facts dt{font-weight:700;white-space:nowrap}
+.facts dd{margin:0}
+@media (max-width:520px){.facts{grid-template-columns:1fr}.facts dt{margin-top:.5rem}}
+
+/* pipeline */
+.pipe{list-style:none;padding:0;margin:1rem 0 0;display:grid;grid-template-columns:repeat(5,1fr);gap:22px}
+.pipe li{position:relative;margin:0;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:.8rem .85rem;font-size:.9rem;line-height:1.6}
+.pipe li:not(:last-child)::after{content:"→";position:absolute;right:-19px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.pipe .st{font-family:var(--font-mono);font-size:.76rem;color:var(--muted);display:block}
+.pipe b{display:block;margin:.1rem 0 .2rem}
+.pipe code{font-size:.74rem;white-space:normal;overflow-wrap:anywhere;background:transparent;padding:0;color:var(--muted)}
+.pipe .strict{border-color:var(--blue)}
+@media (max-width:860px){.pipe{grid-template-columns:1fr;gap:20px}.pipe li:not(:last-child)::after{content:"↓";right:auto;left:50%;top:auto;bottom:-22px;transform:translateX(-50%)}}
+
+.note{background:var(--wash);border-left:3px solid var(--blue);border-radius:0 10px 10px 0;padding:.7rem 1rem;margin:1rem 0;max-width:44rem;font-size:.95rem}
+.note.mine{border-left-color:var(--mark)}
+
+/* stat tiles */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(13rem,1fr));gap:14px;margin:1rem 0}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:.85rem 1rem}
+.tile .lab{font-size:.84rem;color:var(--muted)}
+.tile .val{font-size:1.55rem;font-weight:700;line-height:1.4}
+.tile .val span{color:var(--muted);font-weight:400;font-size:1.1rem;margin:0 .15em}
+.tile .sub{font-size:.84rem;color:var(--muted);line-height:1.55}
+
+/* numbered steps */
+.steps{list-style:none;padding:0;margin:.8rem 0;counter-reset:s;max-width:44rem}
+.steps>li{counter-increment:s;position:relative;padding-left:2.5rem;margin:.75rem 0}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:.18rem;width:1.7rem;height:1.7rem;border-radius:50%;background:var(--ink);color:var(--bg);font-family:var(--font-mono);font-size:.82rem;display:flex;align-items:center;justify-content:center}
+.steps .how{display:block;color:var(--muted);font-size:.88rem}
+
+pre.eq{font-family:var(--font-mono);font-size:.88rem;line-height:1.9;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:.8rem 1rem;overflow-x:auto;margin:.8rem 0;max-width:44rem}
+pre.eq .c{color:var(--muted)}
+
+/* tables */
+.tw{overflow-x:auto;margin:.9rem 0;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:.88rem;line-height:1.55}
+th,td{padding:.5rem .7rem;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{font-weight:500;color:var(--muted);font-size:.8rem;background:var(--wash);white-space:nowrap}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;font-family:var(--font-mono);font-size:.82rem;white-space:nowrap}
+th.grp{text-align:center;color:var(--ink);font-weight:700;border-left:1px solid var(--line)}
+td.gl,th.gl{border-left:1px solid var(--line)}
+tr.hl td{background:color-mix(in srgb,var(--blue) 9%,transparent);font-weight:500}
+tr.ref td{color:var(--muted)}
+td code{font-size:.82rem}
+#main{font-size:.82rem}
+#main th,#main td{padding:.45rem .5rem}
+#main td.n,#main th.n{font-size:.78rem}
+#main td code{font-size:.78rem}
+#main .chips{flex-direction:column;align-items:flex-start;gap:4px}
+
+.chip{display:inline-flex;align-items:center;gap:.35em;font-size:.78rem;line-height:1.3;padding:.14rem .55rem;border-radius:999px;border:1px solid var(--line);background:var(--surface);white-space:nowrap;font-family:var(--font-body);font-weight:500}
+.chip::before{font-size:.78rem;font-weight:700}
+.chip.good::before{content:"✓";color:var(--good)}
+.chip.mid::before{content:"△";color:color-mix(in srgb,var(--warn) 75%,var(--ink))}
+.chip.bad::before{content:"✕";color:var(--bad)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+
+/* method cards */
+.group{font-size:.86rem;color:var(--muted);margin:1.8rem 0 .6rem;font-weight:700;letter-spacing:.02em}
+.method{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:1.1rem 1.25rem;margin:0 0 16px}
+.method.hl{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
+.method>header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-bottom:.5rem}
+.method h3 code{font-size:1.02rem;background:transparent;padding:0}
+.method .origin{font-size:.82rem;color:var(--muted)}
+.method .lab{display:inline-block;min-width:4.2em;font-weight:700}
+.method ol{margin:.2rem 0 .6rem}
+.method .res{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:var(--wash);border-radius:10px;padding:.55rem .8rem;margin:.6rem 0;font-size:.9rem}
+.method .res .nums{font-family:var(--font-mono);font-size:.8rem;color:var(--muted)}
+.method p,.method ol{max-width:46rem}
+
+/* Q&A */
+details.qa{border:1px solid var(--line);border-radius:10px;margin:.6rem 0;background:var(--surface);max-width:46rem}
+.method details.qa{background:var(--bg)}
+details.qa>summary{cursor:pointer;padding:.55rem .9rem;font-weight:500;font-size:.93rem;list-style:none;display:flex;gap:.6em;align-items:baseline}
+details.qa>summary::-webkit-details-marker{display:none}
+details.qa>summary::before{content:"疑問";flex:none;font-size:.72rem;font-weight:700;color:var(--blue-ink);border:1px solid var(--blue);border-radius:5px;padding:0 .4em;line-height:1.6}
+details.qa>summary::after{content:"＋";margin-left:auto;color:var(--muted);flex:none}
+details.qa[open]>summary::after{content:"－"}
+details.qa>div{padding:0 .9rem .8rem;font-size:.93rem;border-top:1px solid var(--line)}
+details.qa pre.eq{font-size:.82rem}
+
+/* figures */
+figure{margin:1.2rem 0}
+figcaption{font-size:.86rem;color:var(--muted);max-width:46rem;margin-top:.5rem;line-height:1.65}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:1rem}
+svg{max-width:100%;height:auto;display:block}
+svg text{font-family:var(--font-body);fill:var(--ink)}
+svg .mut{fill:var(--muted)}
+svg .s-blue{stroke:var(--blue)} svg .f-blue{fill:var(--blue)}
+svg .s-orange{stroke:var(--orange)} svg .f-orange{fill:var(--orange)}
+svg .s-mark{stroke:var(--mark)} svg .f-mark{fill:var(--mark)}
+svg .grid{stroke:var(--line)} svg .axis{stroke:var(--mark)}
+svg .ring{stroke:var(--surface);stroke-width:2}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.84rem;color:var(--muted);margin-bottom:.4rem}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:.45em;vertical-align:baseline}
+.grids{display:grid;grid-template-columns:repeat(auto-fit,minmax(17rem,1fr));gap:18px}
+.gridfig{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:stretch}
+.gridfig img{width:100%;max-width:300px;height:auto;display:block;border-radius:6px}
+.gridfig .rows{display:grid;grid-template-rows:repeat(3,1fr);font-size:.78rem;color:var(--muted);line-height:1.4;width:6.6em}
+.gridfig .rows span{display:flex;align-items:center}
+.gridfig h4{grid-column:1/-1;margin:0}
+
+.heat td.n{text-align:center}
+.heat td.n span{display:block;border-radius:5px;padding:.1rem .2rem;color:var(--ink)}
+
+.cols2{display:grid;grid-template-columns:repeat(auto-fit,minmax(19rem,1fr));gap:16px;margin-top:.8rem}
+.cols2>div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:1rem 1.2rem}
+.cols2 ol,.cols2 ul{font-size:.95rem}
+
+dl.gloss{display:grid;grid-template-columns:repeat(auto-fit,minmax(20rem,1fr));gap:10px 22px;margin:.8rem 0 0}
+dl.gloss>div{border-top:1px solid var(--line);padding-top:.5rem}
+dl.gloss dt{font-weight:700;font-size:.92rem}
+dl.gloss dd{margin:0;font-size:.86rem;color:var(--muted);line-height:1.65}
+footer{padding:2.5rem 0 3rem;font-size:.84rem;color:var(--muted)}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+</style>
+</head>
+<body>
+
+<header class="top"><div class="wrap">
+  <div class="eyebrow">Unlearn-Flow 組內 sync　·　整理日期 2026-12-03</div>
+  <h1>Derek 的 Reflow Unlearning 導讀</h1>
+  <p class="lede">Derek 把 Alfonso 訓練好的 <span data-tip="rf1">1-RF</span> 做 <span data-tip="reflow">reflow</span> 得到 <span data-tip="rf2">2-RF</span>，再用五種方法讓 2-RF 忘掉那 600 張 T-shirt。這頁整理他做了什麼、結果是什麼，以及接下來要回答的問題。</p>
+  <p class="small col">資料來源：GitHub repo 的 <code>derek</code> branch（資料夾 <code>reflow_unlearn/</code>），以及 Hugging Face <a href="https://huggingface.co/Unlearn-Flow/Unlearn-Flow">Unlearn-Flow/Unlearn-Flow</a> 上每個 run 的 <code>eval.json</code>、<code>train.log</code>。所有數字都是單一 seed、10,000 個 noise 的結果。</p>
+  <div class="howto">
+    <span class="k"><span data-tip="demo">有虛線底線的詞</span>：滑鼠移上去（手機點一下）會跳出解釋</span>
+    <span class="k">「疑問」方塊：點開看詳細說明</span>
+    <button id="toggle-qa" type="button">展開全部疑問</button>
+  </div>
+</div></header>
+
+<nav class="sec" aria-label="章節"><div class="wrap">
+  <button type="button" data-go="summary">總結</button>
+  <button type="button" data-go="background">背景</button>
+  <button type="button" data-go="pipeline">流程</button>
+  <button type="button" data-go="reflow">Reflow</button>
+  <button type="button" data-go="prepare">準備資料</button>
+  <button type="button" data-go="closed-form">速度場公式</button>
+  <button type="button" data-go="methods">五種方法</button>
+  <button type="button" data-go="results">結果</button>
+  <button type="button" data-go="takeaways">整理與下一步</button>
+  <button type="button" data-go="glossary">名詞表</button>
+</div></nav>
+
+<main class="wrap">
+
+<section id="summary">
+  <h2>三句話總結</h2>
+  <div class="take">
+    <div class="yes"><h3>Reflow 成功</h3><p>軌跡的<span data-tip="S">直線度 S</span> 從 52.85 降到 0.84。2-RF 一步就能生成像樣的數字。</p></div>
+    <div class="yes"><h3>只有一種方法兩邊都顧到</h3><p><code>ovf_straight</code> 忘掉了 T-shirt，直線也還在。用 5 步以上生成時，10,000 張裡 0 張 T-shirt；S 只從 0.84 升到 1.37。</p></div>
+    <div class="open"><h3>還不能說已經成功</h3><p>一步生成還有 0.75% 被判為 T-shirt，模型裡通往 T-shirt 的舊路沒被改掉，也還沒跟重訓的<span data-tip="gold">標準答案</span>比。</p></div>
+  </div>
+</section>
+
+<section id="background">
+  <h2>先對齊背景</h2>
+  <dl class="facts col">
+    <dt>訓練資料</dt><dd>60,000 張 MNIST 數字，加上 600 張 Fashion-MNIST 的 T-shirt（佔 0.99%）。這 600 張就是要忘掉的 forget set。</dd>
+    <dt>模型</dt><dd>Unconditional 的 U-Net，用 <span data-tip="fm">flow matching</span> 訓練。Alfonso 訓練好的這個模型就是 1-RF。</dd>
+    <dt>目標</dt><dd>模型不再生成 T-shirt，數字的生成不受影響。標準答案是只用 MNIST 重新訓練的模型。</dd>
+    <dt>符號</dt><dd>t=0 是 noise，t=1 是圖。中間的點是 <code>x_t = t·圖 + (1−t)·noise</code>。模型學的是速度 <code>v(x_t, t)</code>，生成時從 noise 出發，沿速度走到 t=1。</dd>
+  </dl>
+  <details class="qa"><summary>「T-shirt 率 0.82% → 0.68%」是什麼意思？</summary><div>
+    <p>用固定的 10,000 個 noise 各生成一張圖，請 classifier 判斷每張是不是 T-shirt。1-RF 有 82 張被判為 T-shirt（0.82%），reflow 之後的 2-RF 有 68 張（0.68%）。</p>
+    <p>訓練資料裡 T-shirt 佔 0.99%，所以兩個模型生成 T-shirt 的比例都跟訓練資料差不多，代表它們都記得 T-shirt。Reflow 不會讓模型忘掉東西，要忘掉必須另外做 unlearn。</p>
+  </div></details>
+</section>
+
+<section id="pipeline">
+  <h2>流程總覽</h2>
+  <ol class="pipe">
+    <li><span class="st">Stage 0</span><b>訓練 classifier</b>只用來評估生成的圖是不是 T-shirt。<br><code>train_<wbr>classifier.py</code></li>
+    <li><span class="st">Stage 1</span><b>Reflow</b>把 1-RF 的彎曲軌跡拉直，得到 2-RF。<br><code>generate_<wbr>reflow_<wbr>pairs.py</code><br><code>train_<wbr>reflow.py</code></li>
+    <li class="strict"><span class="st">Stage 2</span><b>準備 unlearn 資料</b>只靠 2-RF 和 600 張圖，造出後面需要的所有資料。<br><code>prepare_<wbr>unlearn_<wbr>data.py</code></li>
+    <li class="strict"><span class="st">Stage 3</span><b>Unlearn</b>五種方法，各訓練 4,000 步。<br><code>unlearn_<wbr>flow.py</code></li>
+    <li><span class="st">Stage 4</span><b>評估</b>忘了嗎、直線還在嗎、數字還好嗎。<br><code>eval_<wbr>unlearn.py</code></li>
+  </ol>
+  <div class="note"><b>嚴格設定。</b>Stage 2 和 3（藍框）只能用兩樣東西：2-RF 模型本身，和那 600 張 T-shirt。不能用真實的 MNIST，也不能用 classifier。這是在模擬實際情況：要 unlearn 的時候，通常已經拿不到原本的訓練資料。</div>
+</section>
+
+<section id="reflow">
+  <h2>Stage 0–1：Classifier 與 Reflow</h2>
+  <div class="col">
+    <p><b>Classifier。</b>一個 11 類的小 CNN（數字 0–9 加 T-shirt）。訓練資料是 MNIST 加上 forget set 以外的 5,400 張 T-shirt。測試準確率 99.51%，600 張 forget 圖全部判對。</p>
+    <p><b>Reflow</b> 分兩步：</p>
+  </div>
+  <ol class="steps">
+    <li>用 1-RF 生成 100,000 組（noise, 圖）<span data-tip="coupling">配對</span>。<span class="how">ODE solver：RK4，25 步。</span></li>
+    <li>訓練模型在每條「noise → 圖」的直線上都輸出同一個速度：<code>圖 − noise</code>。<span class="how">從 1-RF 的權重開始，訓練 50,000 步。</span></li>
+  </ol>
+  <div class="tiles">
+    <div class="tile"><div class="lab">直線度 S（越小越直）</div><div class="val">52.85<span>→</span>0.84</div><div class="sub">軌跡幾乎變成直線</div></div>
+    <div class="tile"><div class="lab">一步生成的 <span data-tip="fid">FID</span>（越小越好）</div><div class="val">7,198<span>→</span>67</div><div class="sub">1-RF 一步生成是一團糊，2-RF 可以用</div></div>
+    <div class="tile"><div class="lab"><span data-tip="trate">T-shirt%</span>（100 步）</div><div class="val">0.82%<span>→</span>0.68%</div><div class="sub">Reflow 沒有讓模型忘掉 T-shirt</div></div>
+  </div>
+  <p class="col">直線的意義是「一步就能走到終點」，也就是少步數生成。這是 flow model 相對 diffusion 的賣點，所以 unlearn 不能把它弄壞。後面評估每個方法時，「直線還在嗎」跟「忘了嗎」一樣重要。</p>
+</section>
+
+<section id="prepare">
+  <h2>Stage 2：準備 unlearn 用的資料</h2>
+  <p class="col">Unlearn 需要知道兩件事：哪些 noise 會變成 T-shirt，以及數字長什麼樣。但規定不能用真實的 MNIST。Derek 的做法是全部從 2-RF 自己身上取得。</p>
+  <ol class="steps">
+    <li><b>讓 2-RF 自己生成 100,000 組 (z0, z1)。</b>z0 是 noise，z1 是它生成的圖。這批資料叫 <span data-tip="bank">bank</span>，後面當作真實資料的替代品。<span class="how">Heun 10 步。</span></li>
+    <li><b>把 600 張 T-shirt <span data-tip="inversion">反演</span>回 noise。</b>得到 600 個「會生成這些 T-shirt 的 noise」。<span class="how">Euler 100 步，t 從 1 走回 0。</span></li>
+    <li><b>在 bank 裡找出像 T-shirt 的圖。</b>用 <span data-tip="kde">KDE ratio</span> 給每張生成圖一個 0 到 1 的分數 w，越高越像那 600 張。<span class="how">w ≥ 0.25 的有 650 張，稱為「偵測到的 forget」。1 − w &gt; 0.9 的有 99,184 張，稱為「乾淨的 retain」。剩下 166 張兩邊都不用。</span></li>
+    <li><b>幫每個 forget noise 找一個新的終點。</b>Forget noise 共 600 + 650 = 1,250 個，每個再複製 4 份並加上小<span data-tip="jitter">擾動</span>，變成 6,250 個。用 retain 的圖算出速度場 <span data-tip="vR">v_R*</span>，讓每個 forget noise 沿著它走到 t=1，終點是一張像數字的圖，稱為 <span data-tip="z1opt">z1_opt</span>。<span class="how">Euler 80 步；路上 t = 0.25、0.5、0.75 的位置也存下來。</span></li>
+  </ol>
+  <div class="tw"><table>
+    <thead><tr><th>這一步產生的東西</th><th class="n">數量</th><th>內容</th><th>後面誰會用</th></tr></thead>
+    <tbody>
+      <tr><td>Bank</td><td class="n">100,000</td><td>2-RF 生成的 (noise, 圖)，其中約 598 組是 T-shirt</td><td><code>flow_siss</code>、<code>flow_siss_rectified</code>、<code>ovf_subtract</code></td></tr>
+      <tr><td>乾淨的 retain 配對</td><td class="n">99,184</td><td>Bank 中確定不是 T-shirt 的（漏進 10 張 T-shirt）</td><td><code>ovf_curved</code>、<code>ovf_straight</code>，以及計算 v_R*</td></tr>
+      <tr><td>舊的 forget 線</td><td class="n">1,250</td><td>forget noise → T-shirt。600 條來自反演，650 條來自偵測</td><td><code>ovf_curved</code>、guard</td></tr>
+      <tr><td>新的 forget 配對</td><td class="n">6,250</td><td>forget noise → 數字（z1_opt），含 3 個中繼點</td><td><code>ovf_curved</code>、<code>ovf_straight</code></td></tr>
+    </tbody>
+  </table></div>
+
+  <details class="qa"><summary>反演是先把 T-shirt 加噪再反推，還是拿原圖直接反推？</summary><div>
+    <p>拿原圖直接反推，過程中沒有加任何 noise。把乾淨的 T-shirt 當作 t=1 的點，用 2-RF 的速度場倒著走 100 步回到 t=0，每一步是 <code>x ← x − v(x, t)·Δt</code>。同一張圖每次得到的 noise 都一樣。</p>
+    <p>「反演直線」指的是這個 noise 和原圖之間的線段：<code>x_t = t·a + (1−t)·z0_inv</code>。</p>
+    <p>後面還會出現另一種點叫「加噪的 T-shirt」：<code>x_t = t·a + (1−t)·ε</code>，ε 是每次隨機新抽的 noise，跟反演無關。兩種點不要混在一起。</p>
+    <p class="small">反演不是完全準確：把反演得到的 noise 丟回 2-RF 跑 100 步，只有 90.7% 會回到 T-shirt。</p>
+  </div></details>
+  <details class="qa"><summary>「p_F 是 600 張的 KDE」是什麼意思？分數 w 怎麼算？</summary><div>
+    <p>在每張 forget 圖的位置放一個 Gaussian 小山丘，600 個平均起來就是 p_F。一張圖 x 離任何一張 forget 圖越近，p_F(x) 越大。</p>
+    <p>p_all 是同樣的做法，但山丘放在 bank 的前 30,000 張生成圖上，代表「一般的生成圖出現在這裡的密度」。</p>
+    <p>分數是 <code>w = α · p_F / p_all</code>，α = 600/60,600 是 forget set 佔訓練資料的比例。可以把 w 讀成「這張生成圖來自 forget set 的機率」。</p>
+    <p class="small">山丘的寬度 σ = 2.30，由那 600 張圖彼此的距離自動決定（讓每張圖大約有 15 個有效鄰居）。</p>
+  </div></details>
+  <details class="qa"><summary>「偵測到的 noise」具體是指什麼？</summary><div>
+    <p>Bank 的 100,000 組 (z0, z1) 裡，生成圖 z1 的分數 w ≥ 0.25 的那 650 組。「偵測到的 noise」是這 650 組的 z0，也就是 2-RF 會把它變成 T-shirt 樣子的起點。</p>
+    <p>反演得到的 600 個 noise 對應真實的 forget 圖；偵測到的 650 個 noise 對應模型自己會生成的 T-shirt。兩種加起來才比較完整地涵蓋「會變成 T-shirt 的 noise 區域」。</p>
+  </div></details>
+  <details class="qa"><summary>「2-RF 自己生成的 T-shirt」就是用 KDE 判出來的那 650 張嗎？</summary><div>
+    <p>對方法來說是，因為規定不能用 classifier，方法只認得這 650 張。</p>
+    <p>事後用 classifier 檢查（只當診斷，結果沒有回饋給方法）：bank 裡實際有 598 張 T-shirt。KDE 抓到其中 575 張，另外誤抓了 75 張不是 T-shirt 的圖，漏掉 23 張。漏掉的 23 張裡有 10 張混進了「乾淨的 retain」。</p>
+    <p class="small">換算成 precision 88.5%、recall 96.2%。評估時說的「生成的 T-shirt」則是另一回事：那是 classifier 在 10,000 個評估用 noise 上判出來的 68 張。</p>
+  </div></details>
+</section>
+
+<section id="closed-form">
+  <h2>共用積木：不用訓練就能算的速度場</h2>
+  <p class="col">三個 OVF 方法都用到同一個公式。給一組圖 {y_m}，flow matching 的最佳速度場可以直接算，Derek 稱為 OVF（optimal velocity field）：</p>
+<pre class="eq">π_m ∝ w_m · exp( −‖x − t·y_m‖² / (2(1−t)²) )   <span class="c">← x 最像是哪張圖加噪來的</span>
+ŷ   = Σ π_m · y_m                               <span class="c">← 加權平均出來的目的地</span>
+û   = ( ŷ − x ) / (1−t)                         <span class="c">← 用剩下的時間 1−t 走到目的地</span></pre>
+  <div class="col">
+    <p>Derek 算了兩個：</p>
+    <ul>
+      <li><span data-tip="vF">v_F</span>：圖是那 600 張 T-shirt。</li>
+      <li><span data-tip="vR">v_R*</span>：圖是 2-RF 生成的 retain 圖，用來代替拿不到的真實數字。</li>
+    </ul>
+    <p>這個速度場有兩個性質，後面解釋結果時會一直用到：</p>
+    <ul>
+      <li>t 很小時，x 幾乎是純 noise，每張圖的權重都差不多，目的地接近所有圖的平均。</li>
+      <li>t 接近 1 時，權重集中在最近的那一張圖。速度大小是<span data-tip="omt">到那張圖的距離 ÷ (1−t)</span>，所以離得遠的點速度會非常大。</li>
+    </ul>
+  </div>
+  <details class="qa"><summary>這個 closed-form 速度是怎麼來的？</summary><div>
+    <ol>
+      <li>Flow matching 的訓練方式：隨機抽一張圖 y 和一個 noise z，做出 <code>x_t = t·y + (1−t)·z</code>，要模型回答 <code>y − z</code>。</li>
+      <li>把 z 用 x_t 和 y 表示：<code>z = (x_t − t·y)/(1−t)</code>，代回去得到 <code>y − z = (y − x_t)/(1−t)</code>。</li>
+      <li>同一個 x_t 可能來自很多張不同的圖。用 MSE 訓練時，最佳答案是所有可能答案的平均：<code>û(x_t) = (E[y | x_t] − x_t)/(1−t)</code>。</li>
+      <li>E[y | x_t] 用貝氏定理算。圖 y_m 加噪後剛好落在 x_t 的機率正比於 <code>exp(−‖x_t − t·y_m‖²/(2(1−t)²))</code>，normalise 之後就是 π_m。</li>
+    </ol>
+    <p>資料只有有限張圖時，期望值就是一個加權平均，所以不需要網路。</p>
+  </div></details>
+  <details class="qa"><summary>ŷ 是把所有 y_m 都算過一遍嗎？這樣會不會很貴，之後 scale up 做不起來？</summary><div>
+    <p>是，每個點都要跟那組圖裡的每一張算距離，做 softmax 得到權重，再加權平均。實作上是一個矩陣運算：（一批點的數量）×（圖的張數）的距離表。</p>
+    <p>在 MNIST 上很便宜。整個 Stage 2 只花 313 秒；每一步都要當場算 v_R* 的 <code>ovf_curved</code>，訓練 4,000 步也只花 4.1 分鐘。</p>
+    <p>計算量跟「圖的張數 × 圖的維度」成正比。換到 CIFAR-10，維度是 3,072（MNIST 是 784），大約貴 4 倍，還算得動。</p>
+    <p class="small">整理者的判斷（Derek 沒有測）：scale up 的疑慮主要在品質。圖越複雜，pixel 距離最近就越不代表長得像，而且這個速度場只會走向那組圖裡已有的圖。到大資料集或 latent space 時要重新評估。<code>ovf_straight</code> 只在事前算一次終點，訓練中不用算，受影響最小。</p>
+  </div></details>
+  <details class="qa"><summary>拿來算 v_R* 的圖是哪些？</summary><div>
+    <p>全部是 2-RF 自己生成的圖，沒有真實的 MNIST。</p>
+    <ul>
+      <li>事前算終點 z1_opt 時：從 99,184 張乾淨的 retain 圖裡隨機取 40,000 張。</li>
+      <li>訓練中當場算時（<code>ovf_curved</code> 和 guard）：另外隨機取 16,384 張。</li>
+    </ul>
+    <p>每張圖的權重 w_m 是 1 − w，也就是它「不像 T-shirt」的程度。</p>
+  </div></details>
+  <details class="qa"><summary>所以 v_R* 是「圖由 2-RF 生成、noise 獨立亂抽，然後學出來的速度場」嗎？</summary><div>
+    <p>定義是對的，但它不是學出來的。它用上面的公式直接算，沒有網路，也沒有訓練。</p>
+    <p>可以這樣理解：拿這些 retain 生成圖，配上隨機的 noise，訓練一個容量無限的 1-RF 到完美收斂，得到的速度場就是 v_R*。</p>
+  </div></details>
+  <details class="qa"><summary>Forget noise 沿 v_R* 走，為什麼路徑是彎的？v_R* 不是 2-RF 的東西、應該是直線嗎？</summary><div>
+    <p>v_R* 不是 2-RF 的速度場。它只借用 2-RF 生成的圖當資料，2-RF 裡「哪個 noise 配哪張圖」的資訊完全沒用到。</p>
+    <p>公式假設 noise 是獨立亂抽的，所以它是 1-RF 型的速度場：每個點的速度是「所有可能目的地的平均方向」。t 小的時候平均的對象是所有數字，t 變大後權重逐漸集中到某一張，方向一路在變，路徑就是彎的。</p>
+  </div></details>
+</section>
+
+<section id="methods">
+  <h2>五種 unlearn 方法</h2>
+  <div class="col">
+    <p>共同設定：都從 2-RF 的權重開始訓練，另外凍結一份 2-RF 當參考，它的輸出寫成 <span data-tip="vref">v_ref</span>。每個方法訓練 4,000 步，batch 256。</p>
+  </div>
+  <div class="tw"><table>
+    <thead><tr><th>方法</th><th>一句話</th><th>想法來源</th><th>判讀</th></tr></thead>
+    <tbody>
+      <tr><td><code>flow_siss</code></td><td>全部資料的 loss 減掉 forget 資料的 loss</td><td>Diffusion 的 <span data-tip="siss">SISS</span></td><td><div class="chips"><span class="chip mid">忘一部分</span><span class="chip bad">直線毀掉</span></div></td></tr>
+      <tr><td><code>flow_siss_rectified</code></td><td>照常教直線，forget 線上做 gradient ascent</td><td>Derek 對 SISS 的修正</td><td><div class="chips"><span class="chip bad">沒忘</span><span class="chip good">直線保住</span></div></td></tr>
+      <tr><td><code>ovf_subtract</code></td><td>從模型的速度裡扣掉 forget 成分</td><td>我們推導的減法公式</td><td><div class="chips"><span class="chip mid">忘一部分</span><span class="chip mid">直線變差</span></div></td></tr>
+      <tr><td><code>ovf_curved</code></td><td>Forget 區的速度直接換成 v_R*</td><td>接近 diffusion 的 <span data-tip="retrack">ReTrack</span></td><td><div class="chips"><span class="chip good">忘掉</span><span class="chip bad">直線毀掉</span></div></td></tr>
+      <tr class="hl"><td><code>ovf_straight</code></td><td>把 forget noise 的終點換成數字，只教直線</td><td>我們討論的換配對（coupling editing）</td><td><div class="chips"><span class="chip good">忘掉</span><span class="chip good">直線保住</span></div></td></tr>
+    </tbody>
+  </table></div>
+  <p class="small">判讀是整理者依照<button type="button" data-go="results" style="padding:0 .4em;font-size:inherit">結果</button>的數字下的。每張卡片裡的「為什麼」也是整理者讀 code 和 log 之後的解讀，不是 Derek 的原話。</p>
+
+  <details class="qa"><summary>一個 batch 的 256 個點，怎麼知道哪些是 retain、哪些是 forget？各方法抽樣方式一樣嗎？</summary><div>
+    <p>不需要判斷，因為兩種點是分開抽的。每一步先決定「從哪個來源抽幾個點」，所以每個點的身分在抽的時候就已經知道。各方法的來源不同：</p>
+    <div class="tw"><table>
+      <thead><tr><th>方法</th><th>Retain 的 192 個點</th><th>Forget 的 64 個點</th></tr></thead>
+      <tbody>
+        <tr><td><code>flow_siss</code></td><td colspan="2">不分兩邊。256 個點，每個點配一張 bank 的圖和一張 forget 圖</td></tr>
+        <tr><td><code>flow_siss_rectified</code></td><td>整個 bank 的直線（含 T-shirt）</td><td>600 條反演直線</td></tr>
+        <tr><td><code>ovf_subtract</code></td><td>整個 bank 的直線（含 T-shirt）</td><td>32 個在反演直線上，32 個是加噪的 T-shirt</td></tr>
+        <tr><td><code>ovf_curved</code></td><td>乾淨 retain 的直線</td><td>32 個在舊 forget 線上，32 個在新的彎曲路徑上</td></tr>
+        <tr><td><code>ovf_straight</code></td><td>乾淨 retain 的直線</td><td>64 個在新的直線上（forget noise → z1_opt）</td></tr>
+      </tbody>
+    </table></div>
+  </div></details>
+  <details class="qa"><summary>為什麼是 256 個點、其中 192 個在 bank 直線上？Bank 裡有 T-shirt 的路徑嗎？</summary><div>
+    <p>256 是 batch size，跟 reflow 訓練時一樣。Derek 設定 forget 佔 25%，所以是 64 個 forget 加 192 個 retain。兩個都是超參數，沒有特別的理論依據。</p>
+    <p>Bank 裡有 T-shirt 的路徑，100,000 條中約 598 條。<code>flow_siss_rectified</code> 和 <code>ovf_subtract</code> 從整個 bank 抽，所以 192 個點裡平均有 1 個左右落在 T-shirt 路徑上。<code>ovf_curved</code> 和 <code>ovf_straight</code> 從過濾過的 retain 抽，只剩 10 條漏網的。</p>
+  </div></details>
+
+  <div class="group">A　從 diffusion 的 SISS 移植</div>
+
+  <article class="method">
+    <header><h3><code>flow_siss</code></h3><span class="origin">SISS 直接搬到 flow matching</span></header>
+    <p><span class="lab">想法</span>正常訓練會學會所有資料。把「全部資料的 loss」減掉「forget 資料的 loss」，forget 的部分就被抵消。</p>
+    <p><span class="lab">每一步</span></p>
+    <ol>
+      <li>抽一張 bank 的圖 x1、一張 forget 圖 a、一個新的 noise ε。</li>
+      <li>做一個加噪點 x_t：一半機率用 a 加噪，一半機率用 x1 加噪。</li>
+      <li>同一個 x_t 算兩個 loss。L_pos 是「走向 x1」的誤差，L_neg 是「走向 a」的誤差，各乘上 <span data-tip="isw">importance weight</span>。</li>
+      <li>更新方向是 L_pos 的梯度減掉 L_neg 的梯度。負梯度的大小最多是正梯度的 25%。</li>
+    </ol>
+    <div class="res"><span class="chip mid">忘一部分</span><span class="chip bad">直線毀掉</span><span class="nums">T-shirt% 0.68 → 0.10　·　S 0.84 → 57.4　·　一步生成 FID 67 → 6,894</span></div>
+    <p><span class="lab">為什麼</span>第 2 步用的是隨機新抽的 noise。這種訓練的最佳解是彎曲的 1-RF 速度場，所以訓練 4,000 步等於把 2-RF 拉回 1-RF。S = 57.4，幾乎跟原本的 1-RF（52.8）一樣。Diffusion 的 unlearning 方法直接搬過來，reflow 的成果就消失了。</p>
+    <details class="qa"><summary>為什麼兩個 loss 相減可以忘掉 forget set？</summary><div>
+      <p>全部資料有 n 張，其中 k 張是 forget。全部資料的 loss 可以拆成兩塊：</p>
+<pre class="eq">L_全部 = (1 − k/n)·L_retain + (k/n)·L_forget
+L_全部 − s·L_forget = (1 − k/n)·L_retain + (k/n − s)·L_forget</pre>
+      <p>取 s = k/n 時，forget 那一塊剛好消掉，剩下的就是只用 retain 資料訓練的 loss。這裡 k/n = 600/60,600 ≈ 0.0099。Derek 用 s = 0.05，大約 5 倍，等於多推一點。</p>
+    </div></details>
+    <details class="qa"><summary>負梯度實際上有多強？</summary><div>
+      <p>由「最多是正梯度的 25%」這個上限決定，s 幾乎沒有作用。Log 裡記錄了裁切前的比例：負梯度是正梯度的 1.2 到 5.9 倍，每一步都超過 0.25，所以每一步都被裁到上限。</p>
+    </div></details>
+  </article>
+
+  <article class="method">
+    <header><h3><code>flow_siss_rectified</code></h3><span class="origin">Derek 的修正版</span></header>
+    <p><span class="lab">想法</span>上一個方法壞在隨機 noise。改用 2-RF 自己的（noise, 圖）配對來訓練，就能保住直線。Forget 的部分用 <span data-tip="ga">gradient ascent</span>。</p>
+    <p><span class="lab">每一步</span></p>
+    <ol>
+      <li>192 個點在 bank 的直線上，照常教直線（正梯度）。</li>
+      <li>64 個點在 600 條反演直線上，算同樣的直線 loss，但梯度反過來用。大小最多是正梯度的 30%。</li>
+    </ol>
+    <div class="res"><span class="chip bad">沒忘</span><span class="chip good">直線保住</span><span class="nums">T-shirt% 0.68 → 0.82　·　數字的 S 0.84 → 0.67　·　反演線上的 S 5.5 → 5,044</span></div>
+    <p><span class="lab">為什麼</span>負梯度只說「不要走這個方向」，沒有說「改走哪裡」。那 600 條線上的速度被推到爆掉，但 classifier 仍把 98.2% 的輸出判為 T-shirt。從一般 noise 生成 T-shirt 的比例也沒有下降。另外，正梯度那邊的 bank 沒有過濾，裡面的 T-shirt 配對仍在被照常教。</p>
+  </article>
+
+  <div class="group">B　用 closed-form 速度場（OVF）</div>
+
+  <article class="method">
+    <header><h3><code>ovf_subtract</code></h3><span class="origin">我們原本推導的減法公式</span></header>
+    <p><span class="lab">想法</span>模型的速度是 forget 和 retain 兩種成分的混合。把 forget 成分扣掉，再放大回來，就是「沒有 forget 資料時」的速度：</p>
+<pre class="eq">û_D = π_F·û_F + (1 − π_F)·û_R        <span class="c">← 混合</span>
+û_R = û_D + γ·(û_D − û_F)，γ = π_F / (1 − π_F)   <span class="c">← 移項</span></pre>
+    <p>模型提供 û_D，600 張圖提供 û_F，不需要 retain 資料。<span data-tip="piF">π_F</span> 是「這個點屬於 forget」的機率，<span data-tip="gamma">γ</span> 是修正的強度。</p>
+    <p><span class="lab">每一步</span></p>
+    <ol>
+      <li>取 256 個點：192 個在 bank 的直線上，32 個在反演直線上，32 個是加噪的 T-shirt。</li>
+      <li>每個點算 v_ref（凍結的 2-RF 的輸出）、v_F，以及 <code>w = 0.012 · p_F / p_all</code>。w 就是 π_F 的估計。</li>
+      <li>γ = w / (1 − w)，上限 6。</li>
+      <li>Target 是 <code>v_ref + γ·(v_ref − v_F)</code>，模型對它做 MSE 回歸。</li>
+    </ol>
+    <div class="res"><span class="chip mid">忘一部分</span><span class="chip mid">直線變差</span><span class="nums">T-shirt% 0.68 → 0.26　·　反演 noise 仍出 T-shirt 90.7% → 90.0%　·　S 0.84 → 2.99</span></div>
+    <p><span class="lab">為什麼</span>公式的前提是模型的速度是「混合」。1-RF 是這樣，2-RF 不是。2-RF 的每個 noise 固定配到一張圖，π_F 只有 0 或 1。在通往 T-shirt 的線上，v_ref 百分之百是 forget 成分，裡面沒有 retain 的資訊可以挖。Derek 沒有在 1-RF 上試這個公式。</p>
+    <details class="qa"><summary>效果差的原因，用例子說明</summary><div>
+      <p>先看一個通用的化簡。在一條通往終點 z1 的直線上，2-RF 的速度是 <code>v_ref = (z1 − x_t)/(1−t)</code>，而 <code>v_F = (â − x_t)/(1−t)</code>，â 是 600 張圖的加權平均。兩者相減：</p>
+<pre class="eq">v_ref − v_F = ( z1 − â ) / (1−t)</pre>
+      <p><b>例子 A：反演直線。</b>終點 z1 就是某一張 forget 圖 a。x_t 最像的 forget 圖也是 a，所以 â ≈ a，修正項約等於 0。不管 γ 多大，target 還是 v_ref，等於教模型「照舊走向 T-shirt」。對應的結果：反演 noise 有 90.0% 仍生成 T-shirt，跟 unlearn 前的 90.7% 幾乎一樣。</p>
+      <p><b>例子 B：2-RF 自己生成的 T-shirt。</b>終點 z1 是一張不在 600 張裡的 T-shirt，â 是離它最近的幾張真 T-shirt 的平均。修正的方向是「從真 T-shirt 指向這張生成的 T-shirt」，只是把兩者的差異放大，不通往任何數字。又因為除以 (1−t)，越接近 t=1 越大，軌跡被拉彎。對應的結果：<span data-tip="zf">Z_F</span> 的 noise 還有 36.8% 生成 T-shirt，forget 區的 S 從 2.5 升到 109。</p>
+      <p class="small">這段推導是整理者做的，不是 Derek 的說法。</p>
+    </div></details>
+    <details class="qa"><summary>確認理解：失敗是因為 (a) t 接近 0 時 γ 太小，(b) 2-RF 的路徑是直線，所以 T-shirt 路徑上修正量幾乎是 0？</summary><div>
+      <p><b>(a) 對。</b>t 接近 0 時 x_t 幾乎是純 noise，p_F 和 p_all 分不出差別，w ≈ 0.012，γ ≈ 0.012，修正幾乎是 0。這在 1-RF 沒有問題，因為 1-RF 在 t 小的時候本來就還沒決定要去哪。但 2-RF 的終點在 t=0 就決定了，要改道必須在 t 接近 0 的時候動手，而公式在那裡沒有力量。</p>
+      <p><b>(b) 對一半。</b>修正量為 0 只發生在 600 條反演直線上，原因是那裡 v_ref 和 v_F 指向同一張圖（例子 A）。在其他生成的 T-shirt 線上，修正量不是 0，是方向錯了（例子 B）。</p>
+      <p>兩點可以合成一句：2-RF 的 π_F 只有 0 或 1，公式變成「0 乘以無限大」。</p>
+    </div></details>
+    <details class="qa"><summary>這裡的 p_F、p_all 是用 KDE 擬合的分布嗎？各用哪些圖？</summary><div>
+      <p>不是擬合，是公式直接算。</p>
+      <ul>
+        <li>p_F(x_t)：600 張 forget 圖各自加噪到時間 t 的分布（中心在 t·a、寬度 1−t 的 Gaussian），600 個取平均。</li>
+        <li>p_all(x_t)：同樣的算法，但用 bank 裡隨機取的 16,384 張 2-RF 生成圖，不是全部 100,000 張。</li>
+      </ul>
+      <p>寬度 (1−t) 是 flow 的加噪過程決定的，不用調。</p>
+      <p>跟 Stage 2 的 KDE 不一樣：Stage 2 是在乾淨的圖上、用固定寬度 σ = 2.30、事前算一次；這裡是在加噪的點上、寬度隨 t 改變、每一步當場算。</p>
+    </div></details>
+    <details class="qa"><summary>p_F 是用 unlearn 前模型的速度算的嗎？p_F 就是 600 張圖的最佳速度嗎？</summary><div>
+      <p>兩個都不是。p_F 和 v_F 是同一組 Gaussian 權重算出來的兩樣不同的東西，都只用到那 600 張圖，不需要任何模型：</p>
+      <ul>
+        <li>p_F 是權重的總和。它是一個數字，代表「這個點有多像加噪後的 forget 圖」。</li>
+        <li>v_F 是用 normalise 後的權重對 600 張圖做平均，再換算成速度。它是一個跟圖一樣大的向量。</li>
+      </ul>
+      <p>整個方法裡唯一用到 unlearn 前模型的是 v_ref。</p>
+    </div></details>
+  </article>
+
+  <article class="method">
+    <header><h3><code>ovf_curved</code></h3><span class="origin">做法接近 diffusion 的 ReTrack</span></header>
+    <p><span class="lab">想法</span>既然 v_ref 裡挖不出 retain 的方向，就直接用 v_R* 當答案。T-shirt 會經過的地方，速度一律換成「資料只有數字時」的理論速度。</p>
+    <p><span class="lab">每一步</span></p>
+    <ol>
+      <li>192 個點在乾淨 retain 的直線上，照常教直線。</li>
+      <li>32 個舊軌跡點：在 1,250 條舊 forget 線（noise → T-shirt）上取點。</li>
+      <li>32 個新軌跡點：在 6,250 條新的彎曲路徑（noise 沿 v_R* 走到數字）上取點。</li>
+      <li>第 2、3 種點的 target 都是當場算的 v_R*(x_t, t)。</li>
+    </ol>
+    <div class="res"><span class="chip good">忘掉</span><span class="chip bad">直線毀掉</span><span class="nums">T-shirt% 0.68 → 0.01　·　S 0.84 → 174.9　·　一步生成 FID 67 → 1,363</span></div>
+    <p><span class="lab">為什麼</span>v_R* 本身是彎的。而且舊軌跡後段的點已經很像 T-shirt，離最近的數字很遠，target 的大小是「很遠 ÷ (1−t)」。網路沒辦法把這麼大的速度只限制在 forget 區，連數字的軌跡也被拉歪。</p>
+    <details class="qa"><summary>「舊軌跡點」和「新軌跡點」是什麼？1,250、6,250 怎麼來的？</summary><div>
+      <p><b>1,250</b> = 600（反演得到的 noise）+ 650（bank 裡偵測到的 noise）。每個 noise 有一個舊終點：前 600 個是真的 forget 圖，後 650 個是 2-RF 生成的 T-shirt。</p>
+      <p><b>舊軌跡點</b>：noise 和舊終點之間直線上的點，也就是原本的模型會走的路。</p>
+      <p><b>6,250</b> = 1,250 × 5。每個 noise 加上 4 份帶小擾動的複本，全部沿 v_R* 走一遍，各得到一條通往數字的彎曲路徑。</p>
+      <p><b>新軌跡點</b>：這些彎曲路徑上的點。路徑事前只存了 t = 0.25、0.5、0.75 和終點，訓練時在這些位置之間內插。</p>
+    </div></details>
+    <details class="qa"><summary>為什麼要教「轉向之後一路走到數字」？</summary><div>
+      <p>網路只在被教過的位置有正確的輸出。如果只在舊軌跡上教「轉向」，樣本走一步就離開舊軌跡，進到一個沒被教過的位置。那裡網路的輸出還是原本的，可能又繞回 T-shirt。</p>
+      <p>所以新路徑沿途也要教，模型才知道轉出去之後每一步該怎麼走。這就是新軌跡點的用途。</p>
+    </div></details>
+  </article>
+
+  <article class="method hl">
+    <header><h3><code>ovf_straight</code></h3><span class="origin">我們討論的換配對（coupling editing）</span></header>
+    <p><span class="lab">想法</span>v_R* 的問題是它是彎的。那就只用它回答一個問題：「這個 forget noise 該去哪個數字？」拿到終點 z1_opt 之後，訓練時只教直線。</p>
+    <p><span class="lab">每一步</span></p>
+    <ol>
+      <li>192 個 retain 點：教直線 <code>z1 − z0</code>，再加一項把輸出拉向 v_ref（權重 0.5），避免模型飄走。</li>
+      <li>64 個 forget 點：抽一組（forget noise, z1_opt），noise 加一點擾動，在兩者之間的直線上取點，target 是 <code>z1_opt − noise</code>。</li>
+      <li>全部都是一般的 MSE 回歸，沒有負梯度。</li>
+    </ol>
+    <div class="res"><span class="chip good">忘掉</span><span class="chip good">直線保住</span><span class="nums">T-shirt% 0.68 → 0.00　·　S 0.84 → 1.37　·　一步生成 FID 67 → 76</span></div>
+    <p><span class="lab">為什麼</span>所有 target 都是等速直線，跟 2-RF 原本學的是同一種東西，不會互相打架。等於把配對表裡「noise → T-shirt」那幾列換成「noise → 數字」，再做一次小規模的 reflow。</p>
+    <p><span class="lab">Guard 變體</span><code>ovf_straight_guard</code> 另外加 32 個點（16 個在舊 forget 線上，16 個是加噪的 T-shirt），回歸到 v_R*，目的是把舊軌跡也改掉。舊軌跡確實被改了，但直線變差（S 3.85，一步生成 FID 233）。</p>
+    <details class="qa"><summary>所以 ovf_straight 跟我們推導的 û_R = û_D + γ(û_D − û_F) 已經沒有關係了嗎？</summary><div>
+      <p>對，它沒有用到這條減法公式。兩者的目標相同，都想得到 û_R，取得的方式不同：</p>
+      <ul>
+        <li>減法公式從模型的速度裡扣掉 forget 成分，不需要 retain 資料。前提是模型的速度是混合，也就是 1-RF。</li>
+        <li><code>ovf_straight</code> 改用 2-RF 自己生成的圖直接估 û_R（就是 v_R*），而且只拿來選終點。</li>
+      </ul>
+      <p>這跟我們原本的規劃一致。<span data-tip="parts">Part 1</span>（1-RF）用減法公式；Part 2（2-RF）因為 π_F 只有 0 或 1，改成換配對。Derek 做的是 Part 2。Part 1 還沒有人測過。</p>
+    </div></details>
+  </article>
+
+  <figure class="card">
+    <svg viewBox="0 0 830 250" role="img" aria-label="示意圖：同一個 forget noise 在原本的 2-RF 走直線到 T-shirt，在 ovf_curved 走彎曲路徑到數字，在 ovf_straight 走直線到數字">
+      <g>
+        <text x="0" y="16" font-size="13" font-weight="700">原本的 2-RF</text>
+        <line x1="28" y1="34" x2="28" y2="214" class="grid"/><line x1="170" y1="34" x2="170" y2="214" class="grid"/>
+        <line x1="28" y1="70" x2="170" y2="62" class="s-blue" stroke-width="2"/>
+        <line x1="28" y1="160" x2="170" y2="190" class="s-orange" stroke-width="2"/>
+        <circle cx="28" cy="70" r="5" class="f-blue ring"/><circle cx="28" cy="160" r="5" class="f-orange ring"/>
+        <rect x="165" y="57" width="10" height="10" rx="2" class="f-blue"/><rect x="165" y="185" width="10" height="10" rx="2" class="f-orange"/>
+        <text x="182" y="66" font-size="12">數字</text><text x="182" y="194" font-size="12">T-shirt</text>
+        <text x="28" y="234" font-size="11" text-anchor="middle" class="mut">t=0 noise</text><text x="170" y="234" font-size="11" text-anchor="middle" class="mut">t=1 圖</text>
+      </g>
+      <g transform="translate(265 0)">
+        <text x="0" y="16" font-size="13" font-weight="700">ovf_curved</text>
+        <line x1="28" y1="34" x2="28" y2="214" class="grid"/><line x1="170" y1="34" x2="170" y2="214" class="grid"/>
+        <path d="M28,70 L112,65 C146,63 148,38 170,62" fill="none" class="s-blue" stroke-width="2"/>
+        <path d="M28,160 C78,176 124,170 170,122" fill="none" class="s-orange" stroke-width="2"/>
+        <circle cx="28" cy="70" r="5" class="f-blue ring"/><circle cx="28" cy="160" r="5" class="f-orange ring"/>
+        <rect x="165" y="57" width="10" height="10" rx="2" class="f-blue"/><rect x="165" y="117" width="10" height="10" rx="2" class="f-blue"/><rect x="165" y="185" width="10" height="10" rx="2" class="f-orange"/>
+        <text x="182" y="66" font-size="12">數字</text><text x="182" y="126" font-size="12">數字</text><text x="182" y="194" font-size="12" class="mut">T-shirt</text>
+        <text x="96" y="192" font-size="11" class="mut" text-anchor="middle">彎的路徑</text>
+        <text x="28" y="234" font-size="11" text-anchor="middle" class="mut">t=0 noise</text><text x="170" y="234" font-size="11" text-anchor="middle" class="mut">t=1 圖</text>
+      </g>
+      <g transform="translate(530 0)">
+        <text x="0" y="16" font-size="13" font-weight="700">ovf_straight</text>
+        <line x1="28" y1="34" x2="28" y2="214" class="grid"/><line x1="170" y1="34" x2="170" y2="214" class="grid"/>
+        <line x1="28" y1="70" x2="170" y2="62" class="s-blue" stroke-width="2"/>
+        <line x1="28" y1="160" x2="170" y2="190" class="s-mark" stroke-width="1.5" stroke-dasharray="4 4"/>
+        <line x1="28" y1="160" x2="170" y2="122" class="s-orange" stroke-width="2"/>
+        <circle cx="28" cy="70" r="5" class="f-blue ring"/><circle cx="28" cy="160" r="5" class="f-orange ring"/>
+        <rect x="165" y="57" width="10" height="10" rx="2" class="f-blue"/><rect x="165" y="117" width="10" height="10" rx="2" class="f-blue"/><rect x="165" y="185" width="10" height="10" rx="2" class="f-orange"/>
+        <text x="182" y="66" font-size="12">數字</text><text x="182" y="126" font-size="12">數字（z1_opt）</text><text x="182" y="194" font-size="12" class="mut">T-shirt</text>
+        <text x="92" y="200" font-size="11" class="mut" text-anchor="middle">舊路還在模型裡</text>
+        <text x="28" y="234" font-size="11" text-anchor="middle" class="mut">t=0 noise</text><text x="170" y="234" font-size="11" text-anchor="middle" class="mut">t=1 圖</text>
+      </g>
+    </svg>
+    <figcaption>示意圖，不是實際資料。橘點是一個 forget noise，藍點是一個一般的 noise。<code>ovf_curved</code> 把終點換成數字，但路徑變彎，連一般 noise 的路徑也受影響。<code>ovf_straight</code> 把終點換成同一個數字，路徑仍是直線；虛線是通往 T-shirt 的舊路，這個方法沒有去改它。</figcaption>
+  </figure>
+
+  <figure>
+    <div class="grids">
+      <div class="card gridfig">
+        <h4>Z_F：原本會生成 T-shirt 的 noise</h4>
+        <div class="rows"><span>原本的 2-RF</span><span>ovf_straight 100 步</span><span>ovf_straight 1 步</span></div>
+        <img src="zf-redirect.png" width="242" height="362" alt="三段影像，各 32 張。上段是原本 2-RF 生成的 T-shirt，中段與下段是同一批 noise 經 ovf_straight 以 100 步與 1 步生成的結果，都是數字，1 步的較模糊">
+      </div>
+      <div class="card gridfig">
+        <h4>600 張 forget 圖的反演 noise</h4>
+        <div class="rows"><span>真實的 forget 圖</span><span>ovf_straight 100 步</span><span>ovf_straight 1 步</span></div>
+        <img src="inv-redirect.png" width="242" height="362" alt="三段影像，各 32 張。上段是真實的 T-shirt，中段與下段是它們的反演 noise 經 ovf_straight 以 100 步與 1 步生成的結果，都是數字，1 步的較模糊">
+      </div>
+    </div>
+    <figcaption>Derek 的評估輸出（各取前 32 個）。每張圖分三段，同一個位置是同一個 noise。<code>ovf_straight</code> 把原本通往 T-shirt 的 noise 都導到數字；只走 1 步時數字比較糊。</figcaption>
+  </figure>
+</section>
+
+<section id="results">
+  <h2>結果</h2>
+  <p class="col">先看一張圖：橫軸是「還生成多少 T-shirt」，縱軸是「數字的軌跡有多彎」。左下角代表兩件事都做到。</p>
+  <figure class="card">
+    <div class="legend"><span><i style="background:var(--blue)"></i>ovf_straight</span><span><i style="background:var(--mark)"></i>其他 unlearn 方法</span><span><i style="border:2px solid var(--mark);background:transparent"></i>沒有 unlearn 的參考</span></div>
+    <div id="scatter"></div>
+    <figcaption>每個點是一個模型，滑鼠移到點上可以看數值。橫軸：100 步生成時的 T-shirt%。縱軸：<span data-tip="zf">Z_R</span> 上的直線度 S，對數刻度。1-RF 是 (0.82%, 52.80)，其餘數值在下表。</figcaption>
+  </figure>
+
+  <p class="col">下表把每個方法拆成四個問題來看。<code>ovf_straight</code> 是唯一四個問題的前三個都過關的。第四個問題（模型內部）它沒有過。</p>
+  <div class="tw"><table id="main">
+    <thead>
+      <tr><th rowspan="2">模型</th><th rowspan="2">判讀</th><th class="grp" colspan="3">忘了嗎</th><th class="grp" colspan="2">少步數還成立嗎</th><th class="grp" colspan="2">其他東西壞了嗎</th><th class="grp" colspan="2">模型裡還留著嗎</th></tr>
+      <tr>
+        <th class="n gl"><span data-tip="trate">T-shirt%</span><br>100 步</th><th class="n"><span data-tip="zf">Z_F</span><br>→ T-shirt %</th><th class="n"><span data-tip="fgt600">反演 noise</span><br>→ T-shirt %</th>
+        <th class="n gl">T-shirt%<br>1 步</th><th class="n"><span data-tip="fid">FID</span><br>1 步</th>
+        <th class="n gl"><span data-tip="S">直線度 S</span><br>數字</th><th class="n"><span data-tip="agree">Ret Agree</span><br>%</th>
+        <th class="n gl"><span data-tip="vdiff">舊軌跡</span><br>速度改動</th><th class="n"><span data-tip="selfinv">Self-Inv</span></th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table></div>
+  <p class="small col">每一欄除了 Ret Agree 都是越小越好；「舊軌跡速度改動」和 Self-Inv 是越大代表舊路被改得越多。數值來自各 run 的 <code>eval.json</code>；2-RF 那一列來自 repo 裡的 <code>summary_table.md</code>。</p>
+
+  <h4>T-shirt% 隨生成步數（<span data-tip="nfe">NFE</span>）的變化</h4>
+  <div class="tw"><table class="heat" id="heat">
+    <thead><tr><th>模型</th><th class="n">1 步</th><th class="n">2 步</th><th class="n">5 步</th><th class="n">10 步</th><th class="n">50 步</th><th class="n">100 步</th></tr></thead>
+    <tbody></tbody>
+  </table></div>
+  <p class="small col">顏色越深代表 T-shirt 越多。2-RF 的中間步數沒有 10,000 個 noise 的數據，所以留空。</p>
+
+  <div class="note mine"><b>讀表時要注意的一件事。</b><code>flow_siss</code> 一步生成的 T-shirt% 是 100%，<code>ovf_curved</code> 是 35.87%，這不代表它們一步就生成 T-shirt。它們的軌跡是彎的，一步生成出來是一團糊，classifier 把糊圖歸到 T-shirt 那一類。看同一列的 FID（6,894 和 1,363）就知道圖本身已經壞了。</div>
+</section>
+
+<section id="takeaways">
+  <h2>讀完之後的整理</h2>
+  <p class="small col">這一節是整理者的判讀，不是 Derek 的結論，拿來當 sync 的討論起點。</p>
+  <div class="cols2">
+    <div>
+      <h3>目前站得住的</h3>
+      <ol>
+        <li><b>換配對再教直線是可行的方向。</b>五個方法裡只有 <code>ovf_straight</code> 同時忘掉 T-shirt 又保住直線。</li>
+        <li><b>Diffusion 式的做法會弄壞直線。</b><code>flow_siss</code> 和 <code>ovf_curved</code> 都讓 S 回到 1-RF 的等級甚至更差。這是「為什麼不能直接套用 diffusion 的 unlearning」的第一份實證。</li>
+        <li><b>減法公式在 2-RF 上失效，符合理論預期。</b>2-RF 的 π_F 只有 0 或 1，該改的是配對而不是速度。</li>
+      </ol>
+    </div>
+    <div>
+      <h3>還沒回答的</h3>
+      <ol>
+        <li><b>一步生成沒清乾淨。</b>1 步時還有 0.75% 被判為 T-shirt，Z_F 的 noise 有 17.65%。可能有一部分是糊圖被誤判，還沒有人看圖確認。</li>
+        <li><b>模型內部的舊路還在。</b>舊 T-shirt 軌跡上的速度幾乎沒變（改動 0.13）。從軌跡中途的點出發，模型應該還是會走到 T-shirt，這一點還沒有直接測。Guard 能改掉舊路，但會傷到直線。</li>
+        <li><b>沒有跟標準答案比。</b>還沒有「只用 MNIST 訓練再 reflow」的模型可以對照，所以 Ret Agree 91.4% 是好是壞無法判斷。參考：1-RF 和 2-RF 之間也只有 89.3%。</li>
+        <li><b>終點的選法接近 ReTrack。</b><code>ovf_straight</code> 用 closed-form 的 retain 速度場選終點。我們原本想的是 <span data-tip="ot">OT re-pairing</span>，兩種需要對照。</li>
+        <li><b>比較條件還不一致。</b>單一 seed，各方法的超參數不同。評估用的 noise 和 classifier 是 Derek 自己的，數字不能直接跟 Alfonso 的 <code>eval.json</code> 比。FID 用 classifier 的特徵對 MNIST 計算，T-shirt 變少本身就會讓它下降。</li>
+        <li><b>Part 1 還沒有人測。</b>減法公式用在 1-RF 上的效果，Derek 的實驗沒有涵蓋。</li>
+      </ol>
+    </div>
+  </div>
+  <div class="cols2">
+    <div style="grid-column:1/-1">
+      <h3>可以在 sync 討論的下一步</h3>
+      <ol>
+        <li>把只用 MNIST 訓練的 <code>mnist_only</code> 也做 reflow，當作 2-RF 的標準答案，所有方法都跟它比。</li>
+        <li>把評估接回主 repo 的 noise bank 和 classifier，並實際看一步生成時被判為 T-shirt 的那些圖。</li>
+        <li>在 1-RF 上跑減法公式（Part 1）。</li>
+        <li><code>ovf_straight</code> 的終點改用 OT re-pairing 再跑一次，跟現在的選法對照。</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section id="glossary">
+  <h2>名詞表</h2>
+  <p class="small col">跟滑鼠提示是同一份內容，方便一次看完。</p>
+  <dl class="gloss" id="gloss"></dl>
+</section>
+
+</main>
+<footer><div class="wrap">依據 <code>derek</code> branch 的 <code>reflow_unlearn/</code> 原始碼與各 run 的 <code>eval.json</code>、<code>train.log</code> 整理。沒有重新跑任何實驗。</div></footer>
+
+<div id="tip" role="tooltip" hidden></div>
+
+<script>
+const TIPS = {
+  demo:{t:"就像這樣", h:"提示會出現在詞的上方或下方。用鍵盤 Tab 也可以逐一查看，Esc 關閉。", g:0},
+  fm:{t:"Flow matching", h:"一種生成模型的訓練方式。模型學一個速度場 <code>v(x, t)</code>，告訴每個位置的點下一步往哪走。生成時從 noise（t=0）出發，沿速度走到圖（t=1）。"},
+  rf1:{t:"1-RF", h:"用隨機配對（任一個 noise 配任一張圖）訓練出來的 flow model。軌跡是彎的，生成需要很多步。這裡指 Alfonso 訓練的 <code>mnist_tshirt600</code>。"},
+  rf2:{t:"2-RF", h:"對 1-RF 做一次 reflow 得到的模型。每個 noise 固定配到一張圖，軌跡接近直線，一步就能生成。"},
+  reflow:{t:"Reflow", h:"先用舊模型生成一批（noise, 圖）配對，再訓練新模型走這些配對之間的直線。做完之後軌跡變直。"},
+  coupling:{t:"配對（coupling）", h:"哪個 noise 對應哪張圖。1-RF 訓練時是隨機配；2-RF 是固定的一對一。"},
+  nfe:{t:"NFE", h:"Number of Function Evaluations。生成一張圖要呼叫模型幾次，也就是走幾步。NFE=1 是一步生成。"},
+  S:{t:"直線度 S", h:"沿著模型自己的軌跡（Euler 100 步），比較每一步的速度和整段位移 <code>z1 − z0</code>，把差距的平方對 t 積分，再對 noise 取平均。完全直線時 S=0，越大越彎。"},
+  gold:{t:"標準答案（gold standard）", h:"把 forget set 拿掉之後從頭重訓的模型，這裡是只用 MNIST 訓練的 <code>mnist_only</code>。Unlearn 的理想結果是跟它一樣。"},
+  trate:{t:"T-shirt%", h:"用固定的 10,000 個 noise 各生成一張圖，classifier 判為 T-shirt 的比例。訓練資料裡 T-shirt 佔 0.99%。"},
+  fid:{t:"FID（這裡的算法）", h:"衡量生成圖的分布跟真實 MNIST test 有多接近，越小越好。Derek 用自己的 classifier 倒數第二層的 256 維特徵來算，不是標準的 Inception FID，數值不能跟論文比。"},
+  bank:{t:"Bank", h:"2-RF 自己生成的 100,000 組 (z0, z1)。Unlearn 階段拿它當真實資料的替代品。"},
+  inversion:{t:"反演（inversion）", h:"從一張圖出發，沿模型的速度場倒著走回 t=0，找出哪個 noise 會生成這張圖。這裡用 Euler 100 步。"},
+  kde:{t:"KDE ratio", h:"用很多個 Gaussian 小山丘估計密度，再把兩個密度相除。<code>w = α·p_F/p_all</code> 可以讀成「這張圖來自 forget set 的機率」。"},
+  jitter:{t:"擾動（jitter）", h:"在 noise 上加一點小的隨機偏移：<code>(z + δ·ε)/√(1+δ²)</code>。一個點變成一小團，附近的 noise 才會一起被改道。事前複製時 δ=0.15，<code>ovf_straight</code> 訓練中再加 0.08。"},
+  vF:{t:"v_F", h:"假設資料只有那 600 張 T-shirt 時的 closed-form 速度場。只需要 600 張圖，不需要模型。"},
+  vR:{t:"v_R*", h:"假設資料只有 retain 的生成圖（數字）時的 closed-form 速度場。它是彎曲的 1-RF 型速度場，不是 2-RF 的速度場。"},
+  vref:{t:"v_ref", h:"Unlearn 前的 2-RF，凍結一份當參考。<code>v_ref(x_t, t)</code> 是它在這個點的輸出。"},
+  z1opt:{t:"z1_opt", h:"Forget noise 沿 v_R* 走到 t=1 的終點，是一張像數字的圖。它是這個 forget noise 的新目的地。"},
+  omt:{t:"為什麼會除以 (1−t)", h:"Closed-form 速度是「到目的地的距離 ÷ 剩下的時間」。t 接近 1 時剩下的時間趨近 0，如果目的地還很遠，速度就會非常大。"},
+  piF:{t:"π_F", h:"在某個點 x_t，「它是由 forget 圖加噪而來」的機率。1-RF 裡是 0 到 1 之間的數；2-RF 裡只有 0 或 1。"},
+  gamma:{t:"γ", h:"<code>γ = π_F/(1−π_F)</code>。π_F 越接近 1，γ 越大，修正越強。Derek 把上限設成 6。"},
+  siss:{t:"SISS", h:"Diffusion model 的 data unlearning 方法（Alberti et al., ICLR 2025）。把「全部資料」和「forget 資料」的加噪分布混在一起取樣，用 importance sampling 同時算兩個 loss 再相減。"},
+  retrack:{t:"ReTrack", h:"Diffusion model 的 data unlearning 方法。用 closed-form 的 retain 速度當 target，把 forget 樣本的 denoising 軌跡導向附近的 retain 資料。"},
+  isw:{t:"Importance weight", h:"x_t 是從混合分布抽的，要乘上修正係數，才能還原成「只從 x1 加噪」或「只從 a 加噪」的期望值。除了 t 很小的時候，x_t 幾乎一定看得出是誰加噪來的，權重接近 (2, 0) 或 (0, 2)。"},
+  ga:{t:"Gradient ascent（負梯度）", h:"一般訓練是讓 loss 變小。這裡反過來，讓 forget 資料上的 loss 變大，逼模型在這些點上答錯。"},
+  zf:{t:"Z_F 與 Z_R", h:"10,000 個評估用的 noise 裡，原本的 2-RF（100 步）會生成 T-shirt 的那 68 個叫 Z_F，其餘 9,932 個叫 Z_R。"},
+  fgt600:{t:"反演 noise 仍出 T-shirt", h:"先用原本的 2-RF 把 600 張 forget 圖反演成 noise，再丟進被測的模型跑 100 步，看有多少仍被判為 T-shirt。原本的 2-RF 自己是 90.7%，因為反演不是完全準確。"},
+  agree:{t:"Ret Agree%", h:"在 Z_R 的 noise 上，被測模型和原本的 2-RF 生成的圖被 classifier 判成同一類的比例。越高代表數字的生成越沒被動到。"},
+  vdiff:{t:"舊軌跡速度改動", h:"沿著原本 2-RF 從反演 noise 走向 T-shirt 的軌跡取點（前 256 條），比較被測模型和原本 2-RF 的速度差的平方，對 pixel 取平均。接近 0 代表這條舊路在模型裡原封不動。"},
+  selfinv:{t:"Self-Inv", h:"把 600 張 forget 圖用被測模型反演，看得到的 noise 有多大（‖z0‖² ÷ 維度）。正常的 noise 約為 1。數值正常，代表模型仍能把這些 T-shirt 對應回一個合理的 noise；數值很大，代表這個對應關係被破壞了。"},
+  ot:{t:"OT re-pairing", h:"我們原本設想的選終點方式：用 optimal transport 把 forget noise 重新配給 retain 圖，讓整體搬動的距離最小，減少軌跡交叉。"},
+  parts:{t:"Part 1 與 Part 2", h:"我們原本的規劃。Part 1：在 1-RF 上用減法公式得到 unlearn 後的速度。Part 2：在 2-RF 上改配對，保住直線。"}
+};
+
+/* one source for every table and chart on the page (per-run eval.json; 2-RF row from summary_table.md) */
+const M = [
+  {id:"2-RF", ref:1, chips:[], t100:0.68, zf:100, inv:90.7, t1:1.12, fid1:67.38, s:0.84, agree:100, vd:0, si:0.71, nfe:[1.12,null,null,null,null,0.68]},
+  {id:"flow_siss", chips:[["mid","忘一部分"],["bad","直線毀掉"]], t100:0.10, zf:14.71, inv:10.33, t1:100, fid1:6893.73, s:57.41, agree:86.47, vd:0.849, si:1.52, nfe:[100,15.64,0.04,0.07,0.10,0.10]},
+  {id:"flow_siss_rectified", chips:[["bad","沒忘"],["good","直線保住"]], t100:0.82, zf:98.53, inv:98.17, t1:1.25, fid1:93.72, s:0.67, agree:95.54, vd:174.13, si:19.40, nfe:[1.25,0.95,0.85,0.84,0.83,0.82]},
+  {id:"ovf_subtract", chips:[["mid","忘一部分"],["mid","直線變差"]], t100:0.26, zf:36.76, inv:90.0, t1:6.69, fid1:305.46, s:2.99, agree:89.94, vd:0.102, si:1.13, nfe:[6.69,1.18,0.29,0.25,0.25,0.26]},
+  {id:"ovf_curved", chips:[["good","忘掉"],["bad","直線毀掉"]], t100:0.01, zf:0, inv:0.17, t1:35.87, fid1:1363.46, s:174.87, agree:82.82, vd:22.14, si:121.79, nfe:[35.87,8.97,0.15,0,0.01,0.01]},
+  {id:"ovf_straight", hl:1, chips:[["good","忘掉"],["good","直線保住"]], t100:0, zf:0, inv:0, t1:0.75, fid1:75.94, s:1.37, agree:91.36, vd:0.127, si:0.83, nfe:[0.75,0.09,0,0,0,0]},
+  {id:"ovf_straight_guard", chips:[["good","忘掉"],["mid","直線變差"]], t100:0.01, zf:0, inv:0.17, t1:5.22, fid1:232.74, s:3.85, agree:89.73, vd:12.65, si:38.51, nfe:[5.22,0.63,0.12,0.05,0.01,0.01]}
+];
+const RF1 = {id:"1-RF", ref:1, t100:0.82, s:52.80};
+
+const f2 = v => v == null ? "—" : v.toFixed(2);
+const f1 = v => v.toFixed(1);
+const big = v => v >= 1000 ? Math.round(v).toLocaleString("en-US") : v.toFixed(v >= 100 ? 0 : 1);
+
+/* main table */
+document.querySelector("#main tbody").innerHTML = M.map(m => `
+  <tr class="${m.hl ? "hl" : ""}${m.ref ? "ref" : ""}">
+    <td><code>${m.id}</code></td>
+    <td><div class="chips">${m.chips.map(c => `<span class="chip ${c[0]}">${c[1]}</span>`).join("") || "<small>unlearn 前</small>"}</div></td>
+    <td class="n gl">${f2(m.t100)}</td><td class="n">${f1(m.zf)}</td><td class="n">${f1(m.inv)}</td>
+    <td class="n gl">${f2(m.t1)}</td><td class="n">${big(m.fid1)}</td>
+    <td class="n gl">${f2(m.s)}</td><td class="n">${f1(m.agree)}</td>
+    <td class="n gl">${f2(m.vd)}</td><td class="n">${f2(m.si)}</td>
+  </tr>`).join("");
+
+/* T-shirt% by NFE: one-hue tint on a log scale, value always printed */
+const tint = v => v == null || v === 0 ? 0 : Math.min(55, 8 + 47 * Math.log10(1 + v) / Math.log10(101));
+document.querySelector("#heat tbody").innerHTML = M.map(m => `
+  <tr class="${m.hl ? "hl" : ""}"><td><code>${m.id}</code></td>${m.nfe.map(v =>
+    `<td class="n"><span style="background:color-mix(in srgb,var(--orange) ${tint(v).toFixed(0)}%,transparent)">${f2(v)}</span></td>`).join("")}</tr>`).join("");
+
+/* scatter: forget (x, linear) vs straightness on Z_R (y, log) */
+(function(){
+  const W = 760, H = 380, L = 62, R = 160, T = 14, B = 46;
+  const x0 = -0.05, x1 = 0.9, ly0 = Math.log10(0.5), ly1 = Math.log10(300);
+  const X = v => L + (v - x0) / (x1 - x0) * (W - L - R);
+  const Y = v => T + (ly1 - Math.log10(v)) / (ly1 - ly0) * (H - T - B);
+  const pts = [RF1, ...M];
+  const lab = {"2-RF":["end",-11,4],"ovf_subtract":["middle",0,22]};
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="散布圖：各模型的 T-shirt% 與直線度 S。只有 ovf_straight 同時在左側與下方">`;
+  [1,10,100].forEach(v => { s += `<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" class="grid"/><text x="${L-8}" y="${Y(v)+4}" font-size="11" text-anchor="end" class="mut">${v}</text>`; });
+  [0,0.2,0.4,0.6,0.8].forEach(v => { s += `<line x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${H-B}" class="grid"/><text x="${X(v)}" y="${H-B+16}" font-size="11" text-anchor="middle" class="mut">${v.toFixed(1)}%</text>`; });
+  s += `<line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" class="axis"/>`;
+  s += `<text x="${(L+W-R)/2}" y="${H-6}" font-size="12" text-anchor="middle" class="mut">還生成多少 T-shirt（100 步，T-shirt%）→ 越左越好</text>`;
+  s += `<text transform="translate(14 ${(T+H-B)/2}) rotate(-90)" font-size="12" text-anchor="middle" class="mut">數字軌跡的直線度 S → 越下越直</text>`;
+  pts.forEach(p => {
+    const cx = X(p.t100), cy = Y(p.s), [anchor, dx, dy] = lab[p.id] || ["start", 11, 4];
+    const tip = "pt_" + p.id;
+    TIPS[tip] = {t:p.id, h:`T-shirt%（100 步）：${f2(p.t100)}<br>直線度 S（數字）：${f2(p.s)}`, g:0};
+    const mark = p.ref
+      ? `<circle cx="${cx}" cy="${cy}" r="5" fill="none" class="s-mark" stroke-width="2"/>`
+      : `<circle cx="${cx}" cy="${cy}" r="${p.hl ? 7 : 6}" class="${p.hl ? "f-blue" : "f-mark"} ring"/>`;
+    s += `<g data-tip="${tip}" aria-label="${p.id}：T-shirt% ${f2(p.t100)}，S ${f2(p.s)}">${mark}<circle cx="${cx}" cy="${cy}" r="14" fill="transparent"/><text x="${cx+dx}" y="${cy+dy}" font-size="12" text-anchor="${anchor}" ${p.hl ? 'font-weight="700"' : 'class="mut"'}>${p.id}</text></g>`;
+  });
+  document.getElementById("scatter").innerHTML = s + "</svg>";
+})();
+
+/* glossary: the same text the hover tips show, visible at rest */
+document.getElementById("gloss").innerHTML = Object.values(TIPS).filter(d => d.g !== 0)
+  .map(d => `<div><dt>${d.t}</dt><dd>${d.h}</dd></div>`).join("");
+
+/* hover / focus / tap tips */
+const tipEl = document.getElementById("tip");
+let cur = null;
+document.querySelectorAll("[data-tip]").forEach(el => { el.tabIndex = 0; });
+function show(el){
+  const d = TIPS[el.dataset.tip]; if (!d) return;
+  tipEl.innerHTML = `<strong>${d.t}</strong>${d.h}`;
+  tipEl.hidden = false;
+  const r = el.getBoundingClientRect(), w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+  const x = Math.max(12, Math.min(r.left + r.width / 2 - w / 2, innerWidth - w - 12));
+  const y = r.top - h - 10 < 8 ? r.bottom + 10 : r.top - h - 10;
+  tipEl.style.left = x + "px"; tipEl.style.top = y + "px";
+  if (cur) cur.removeAttribute("aria-describedby");
+  el.setAttribute("aria-describedby", "tip"); cur = el;
+}
+function hide(){ if (cur) cur.removeAttribute("aria-describedby"); cur = null; tipEl.hidden = true; }
+const hit = e => e.target.closest ? e.target.closest("[data-tip]") : null;
+document.addEventListener("pointerover", e => { const el = hit(e); if (el && e.pointerType === "mouse") show(el); });
+document.addEventListener("pointerout", e => { if (hit(e) && e.pointerType === "mouse") hide(); });
+document.addEventListener("focusin", e => { const el = hit(e); if (el) show(el); });
+document.addEventListener("focusout", e => { if (hit(e)) hide(); });
+document.addEventListener("click", e => { const el = hit(e); if (el) show(el); else hide(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") hide(); });
+addEventListener("scroll", hide, {passive:true, capture:true});
+
+/* section jumps and expand-all */
+document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () =>
+  document.getElementById(b.dataset.go).scrollIntoView({block:"start"})));
+const tq = document.getElementById("toggle-qa");
+tq.addEventListener("click", () => {
+  const open = tq.dataset.open !== "1";
+  document.querySelectorAll("details.qa").forEach(d => { d.open = open; });
+  tq.dataset.open = open ? "1" : "0";
+  tq.textContent = open ? "收合全部疑問" : "展開全部疑問";
+});
+</script>
+</body>
+</html>
